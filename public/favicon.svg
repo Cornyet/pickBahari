@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- piring -->
+  <circle cx="32" cy="32" r="30" fill="#FFF1CC" stroke="#E6DCC7" stroke-width="2"/>
+  <circle cx="32" cy="32" r="22" fill="#fff"/>
+  <!-- nasi -->
+  <path d="M17 36c0-8 6-13 13-13s12 5 12 12c0 2-1 3-3 3H20c-2 0-3-1-3-2z" fill="#FAFAFA" stroke="#E6DCC7" stroke-width="1.5"/>
+  <!-- lauk: telur balado & sayur -->
+  <circle cx="42" cy="38" r="7" fill="#8B4513"/>
+  <circle cx="42" cy="38" r="3.2" fill="#FDBD01"/>
+  <path d="M24 42c3 3 8 4 12 2" stroke="#99B83C" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>
