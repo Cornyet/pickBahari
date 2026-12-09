@@ -15,10 +15,17 @@ class Food extends Model
 
     public $timestamps = false;
 
+    protected $fillable = [
+        'slug', 'name', 'description', 'featured', 'cat', 'price', 'taste', 'santan', 'veg', 'spicy', 'kcal', ...self::NUTRIENTS,
+    ];
+
+    public const TASTES = ['gurih', 'pedas', 'manis', 'tawar'];
+
     protected function casts(): array
     {
         return [
             'santan' => 'boolean',
+            'featured' => 'boolean',
             'veg' => 'boolean',
             'price' => 'integer',
             'spicy' => 'integer',

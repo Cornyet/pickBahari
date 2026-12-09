@@ -25,6 +25,9 @@
             <strong>{{ $order->number }}</strong>
             <time datetime="{{ $order->created_at->toIso8601String() }}">{{ $order->created_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}</time>
             <span class="adm-badge" data-status="{{ $order->status }}">{{ $order->statusLabel() }}</span>
+            @if ($order->warteg_name)
+                <small class="adm-muted">{{ $order->warteg_name }}</small>
+            @endif
         </div>
 
         <div class="adm-order-who">

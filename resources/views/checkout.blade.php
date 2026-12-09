@@ -45,6 +45,9 @@
                 @foreach ($lines as $line)
                     <div><dt>{{ $line['qty'] }} × {{ $line['item']['name'] }}</dt><dd>{{ Menu::rp($line['item']['price'] * $line['qty']) }}</dd></div>
                 @endforeach
+                @if ($warteg)
+                    <div><dt>Warteg</dt><dd>{{ $warteg->name }}<br><small class="muted">{{ $warteg->area }}</small></dd></div>
+                @endif
                 <div><dt>Pembayaran</dt><dd>Bayar saat pesanan diterima</dd></div>
                 <div class="summary-total"><dt>Total</dt><dd>{{ Menu::rp($total) }}</dd></div>
             </dl>

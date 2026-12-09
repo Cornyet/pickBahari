@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\FoodController;
+use App\Http\Controllers\Admin\WartegController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MenuController;
@@ -30,7 +32,9 @@ Route::middleware(EnsureQuizDone::class)->group(function () {
     Route::get('/menu', [MenuController::class, 'index'])->name('menu.index');
     Route::get('/menu/{slug}', [MenuController::class, 'show'])->name('menu.show');
 
-    Route::view('/warteg', 'warteg')->name('warteg.index');
+    Route::get('/warteg', fn () => view('warteg', [
+        'wartegs' => \App\Models\Warteg::open()->orderBy('name')->get(),
+    ]))->name('warteg.index');
 
     // Piring / keranjang
     Route::get('/piring', [PlateController::class, 'show'])->name('plate.show');
@@ -39,7 +43,7 @@ Route::middleware(EnsureQuizDone::class)->group(function () {
     Route::post('/piring/hapus/{id}', [PlateController::class, 'remove'])->name('plate.remove');
     Route::get('/piring/checkout', [PlateController::class, 'checkout'])->name('plate.checkout');
     Route::get('/piring/konfirmasi', [PlateController::class, 'confirmation'])->name('plate.confirmation');
-    Route::post('/piring/ubah', [PlateController::class, 'update'])->name('plate.update');
+    Route::post('/piring/warteg', [PlateController::class, 'chooseWarteg'])->name('plate.warteg');
     Route::post('/piring/pesan', [PlateController::class, 'order'])->name('plate.order');
     Route::post('/piring/pesan-ulang/{index}', [PlateController::class, 'reorder'])
         ->whereNumber('index')->name('plate.reorder');
@@ -61,5 +65,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/pesanan/{order}/lanjut', [AdminController::class, 'advance'])
             ->whereNumber('order')->name('orders.advance');
         Route::post('/logout', [AdminController::class, 'logout'])->name('logout');
+
+        // CRUD menu dan warteg mitra
+        Route::resource('menu', FoodController::class)
+            ->except('show')->parameters(['menu' => 'food'])->names('foods');
+        Route::resource('warteg', WartegController::class)
+            ->except('show')->parameters(['warteg' => 'warteg'])->names('wartegs');
     });
 });

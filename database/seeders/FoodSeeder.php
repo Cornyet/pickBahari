@@ -49,11 +49,23 @@ class FoodSeeder extends Seeder
             ['Sambal Kecap',       'sambal',  1000, 'manis', false, true,  1, 25, [0, 6, 0, 0, 160, 45, 6, 0.2]],
         ];
 
+        // Menu unggulan contoh: tampil di beranda dan paling atas di katalog. Bisa diubah lewat /admin/menu.
+        // Nama tampilan boleh beda dari nama asal slug, misalnya "Orek Tempe" tetap memakai slug tempe-orek.
+        $demo = [
+            'nasi-ayam-goreng' => ['Nasi Ayam Goreng', 'Nasi putih, ayam goreng gurih, sambal, dan lalapan.'],
+            'telur-balado'     => ['Telur Balado', 'Telur rebus dengan sambal balado merah yang pedas gurih.'],
+            'tempe-orek'       => ['Orek Tempe', 'Tempe iris dengan kecap manis dan bumbu gurih.'],
+            'es-teh-manis'     => ['Es Teh Manis', 'Teh seduh dingin dengan gula dan es batu.'],
+        ];
+
         $rows = [];
         foreach ($foods as [$name, $cat, $price, $taste, $santan, $veg, $spicy, $kcal, $nutrition]) {
+            $slug = Str::slug($name);
             $rows[] = [
-                'slug' => Str::slug($name),
-                'name' => $name,
+                'slug' => $slug,
+                'name' => $demo[$slug][0] ?? $name,
+                'description' => $demo[$slug][1] ?? null,
+                'featured' => isset($demo[$slug]),
                 'cat' => $cat,
                 'price' => $price,
                 'taste' => $taste,

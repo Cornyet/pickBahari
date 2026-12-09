@@ -10,9 +10,8 @@ class AdminSeeder extends Seeder
     /** Akun admin demo. Ganti password-nya sebelum dipakai di luar tugas. */
     public function run(): void
     {
-        User::updateOrCreate(
-            ['name' => 'admin'],
-            ['email' => 'admin@pickbahari.local', 'password' => 'pass'],
-        );
+        $admin = User::firstOrNew(['name' => 'admin']);
+        // is_admin sengaja tidak mass-assignable, jadi diisi langsung.
+        $admin->forceFill(['email' => 'admin@pickbahari.local', 'password' => 'pass', 'is_admin' => true])->save();
     }
 }

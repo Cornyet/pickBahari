@@ -24,12 +24,6 @@ class Menu
         'gorengan' => '#FBE9E4', 'minuman' => '#E4F0F5', 'sambal' => '#FBE0DA',
     ];
 
-    public const PORTIONS = [
-        'setengah' => ['label' => 'Setengah', 'price' => 3000, 'kcal' => 100],
-        'normal'   => ['label' => 'Normal',   'price' => 4000, 'kcal' => 200],
-        'jumbo'    => ['label' => 'Jumbo',    'price' => 6000, 'kcal' => 300],
-    ];
-
     public const TASTES = [
         'pedas' => ['label' => 'Pedas', 'desc' => 'Sambal nampol, bikin nagih', 'emoji' => '🌶️'],
         'gurih' => ['label' => 'Gurih', 'desc' => 'Ayam goreng, tempe, tahu',   'emoji' => '🍗'],
@@ -65,10 +59,22 @@ class Menu
     private static function item(Food $food): array
     {
         return [
-            ...$food->only(['name', 'cat', 'price', 'taste', 'santan', 'veg', 'spicy', 'kcal', ...Food::NUTRIENTS]),
+            ...$food->only(['name', 'description', 'featured', 'cat', 'price', 'taste', 'santan', 'veg', 'spicy', 'kcal', ...Food::NUTRIENTS]),
             'id' => $food->slug,
             'bg' => self::BG[$food->cat] ?? '#f4f0e8',
         ];
+    }
+
+    /** Menu unggulan (diatur admin), urut sesuai id. */
+    public static function featured(): Collection
+    {
+        return self::all()->where('featured', true);
+    }
+
+    /** Harga satu porsi nasi putih, dipakai sebagai dasar piring acak. */
+    public static function ricePrice(): int
+    {
+        return (int) (self::find('nasi-putih')['price'] ?? 4000);
     }
 
     public static function rp(int|float $n): string

@@ -25,7 +25,7 @@ class RandomizeController extends Controller
         }
         $result = array_filter($result);
 
-        $nasi = Menu::PORTIONS['normal']['price'];
+        $nasi = Menu::ricePrice();
         $total = $nasi + collect($result)->sum('price');
 
         return view('random', [
@@ -77,7 +77,7 @@ class RandomizeController extends Controller
             foreach ($ids as $id) {
                 $items[$id] = 1;
             }
-            Plate::replace($items, 'normal');
+            Plate::replace($items);
         }
 
         return redirect()->route('plate.show')->with('status', 'Hasil acakan sudah jadi isi piring kamu.');
@@ -86,7 +86,7 @@ class RandomizeController extends Controller
     /** Pilih kombinasi acak yang muat di budget, boleh ada slot yang dikunci. */
     private function pick(array $pref, array $fixed): array
     {
-        $budget = $pref['budget'] - Menu::PORTIONS['normal']['price'];
+        $budget = $pref['budget'] - Menu::ricePrice();
         $eligible = Menu::eligible($pref);
 
         $pools = [

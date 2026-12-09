@@ -32,7 +32,9 @@ class QuizController extends Controller
     public function result()
     {
         $pref = session('pref');
-        abort_unless($pref, 404);
+        if (! $pref) {
+            return redirect()->route('quiz.show');
+        }
         $appetite = session('quiz.appetite');
         $item = match ($appetite) {
             'drink' => \App\Support\Menu::eligible($pref)->where('cat', 'minuman')->filter(fn ($food) => $food['price'] <= $pref['budget'])->sortBy('price')->first(),

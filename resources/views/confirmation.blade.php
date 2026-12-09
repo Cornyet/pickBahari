@@ -7,6 +7,9 @@
         <div class="confirmation-mark" aria-hidden="true">✓</div>
         <h1>Pesanan berhasil dibuat</h1>
         <strong class="price">{{ $order['number'] }}</strong>
+        @if (! empty($order['warteg']))
+            <p class="mt-3 mb-0">Dibuat di <strong>{{ $order['warteg']['name'] }}</strong>, {{ $order['warteg']['area'] }}.</p>
+        @endif
         @if (($order['fulfillment'] ?? 'pickup') === 'delivery')
             <p class="mt-3">Alamat pengantaran: {{ $order['address'] }}</p>
             <p>Bayar {{ \App\Support\Menu::rp($order['total']) }} saat pesanan diterima.</p>

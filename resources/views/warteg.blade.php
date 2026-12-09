@@ -9,23 +9,21 @@
     </div>
 </section>
 
-<section class="wrap block" aria-label="Profil warteg contoh">
-    @php
-        $warungs = [
-            ['Warteg Saji Rasa', 'Kemanggisan, Jakarta Barat', 'Lauk rumahan seperti ayam goreng, sayur asem, dan tempe orek.'],
-            ['Warteg Porsi Harian', 'Palmerah, Jakarta Barat', 'Pilihan nasi dan lauk untuk makan siang, termasuk telur balado dan tumis kangkung.'],
-            ['Warteg Dapur Pagi', 'Slipi, Jakarta Barat', 'Menu sayur berkuah, lauk nabati, dan gorengan.'],
-        ];
-    @endphp
-    <div class="directory-grid">
-        @foreach ($warungs as [$name, $area, $description])
-            <article class="warung-card">
-                <p class="category">{{ $area }}</p>
-                <h2>{{ $name }}</h2>
-                <p>{{ $description }}</p>
-                <a class="text-link" href="https://www.openstreetmap.org/search?query={{ rawurlencode($area) }}">Lihat area di peta <span aria-hidden="true">↗</span></a>
+<section class="wrap block" aria-label="Profil warteg contoh" data-nearby>
+    <p class="muted" data-nearby-status role="status"></p>
+    <button type="button" class="action action-outline mb-3" data-nearby-locate hidden>Urutkan dari lokasi saya</button>
+    <div class="directory-grid" data-nearby-list>
+        @forelse ($wartegs as $w)
+            <article class="warung-card" data-warteg data-lat="{{ $w->latitude }}" data-lng="{{ $w->longitude }}">
+                <p class="category">{{ $w->area }} <span class="warteg-distance" data-distance></span></p>
+                <h2>{{ $w->name }}</h2>
+                @if ($w->description)<p>{{ $w->description }}</p>@endif
+                @if ($w->address)<p class="muted">{{ $w->address }}</p>@endif
+                <a class="text-link" href="{{ $w->mapUrl() }}">Lihat di peta <span aria-hidden="true">↗</span></a>
             </article>
-        @endforeach
+        @empty
+            <p class="muted">Belum ada warteg yang terdaftar.</p>
+        @endforelse
     </div>
 </section>
 @endsection

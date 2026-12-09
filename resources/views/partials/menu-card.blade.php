@@ -1,5 +1,5 @@
 @use('App\Support\Menu')
-@php $name = $item['id'] === 'tempe-orek' ? 'Orek Tempe' : $item['name']; @endphp
+@php $name = $item['name']; @endphp
 <article class="dish-card">
     <div class="photo-frame">
         <a href="{{ route('menu.show', $item['id']) }}" tabindex="-1" aria-hidden="true">

@@ -39,7 +39,9 @@ document.addEventListener('submit', async (event) => {
             if (!result.favorite && form.closest('[data-favorites]')) window.location.reload();
         } else {
             document.querySelector('[data-plate-count]').textContent = result.count;
-            announce(form.dataset.dish + ' masuk ke keranjang.');
+            announce(result.capped
+                ? 'Maksimal 30 porsi ' + form.dataset.dish + ' per pesanan.'
+                : form.dataset.dish + ' masuk ke keranjang.');
         }
     } catch {
         announce('Aksi belum bisa dikonfirmasi. Muat ulang halaman sebelum mencoba lagi.');
@@ -96,3 +98,50 @@ if (fulfillment) {
     fulfillment.addEventListener('change', updateAddress);
     updateAddress();
 }
+
+// Warteg terdekat: urutkan daftar berdasarkan jarak dari lokasi browser.
+document.querySelectorAll('[data-nearby]').forEach((box) => {
+    const list = box.querySelector('[data-nearby-list]');
+    const status = box.querySelector('[data-nearby-status]');
+    const locate = box.querySelector('[data-nearby-locate]');
+    if (!list || !locate || !navigator.geolocation) return;
+
+    const rad = (deg) => deg * Math.PI / 180;
+    function km(lat1, lng1, lat2, lng2) {
+        const a = Math.sin(rad(lat2 - lat1) / 2) ** 2
+            + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    const format = (d) => d < 1 ? Math.round(d * 1000) + ' m' : d.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' km';
+
+    function sortFrom(position) {
+        const { latitude, longitude } = position.coords;
+        const items = [...list.querySelectorAll('[data-warteg]')].map((el) => ({
+            el,
+            d: km(latitude, longitude, Number(el.dataset.lat), Number(el.dataset.lng)),
+        }));
+        items.sort((a, b) => a.d - b.d);
+        items.forEach(({ el, d }, i) => {
+            el.querySelector('[data-distance]').textContent = format(d) + (i === 0 ? ' · Terdekat' : '');
+            list.appendChild(el);
+        });
+        status.textContent = 'Diurutkan dari yang paling dekat dengan lokasimu.';
+        locate.hidden = true;
+    }
+
+    function request() {
+        status.textContent = 'Mencari lokasimu…';
+        navigator.geolocation.getCurrentPosition(sortFrom, () => {
+            status.textContent = 'Lokasi tidak bisa dipakai. Daftar ditampilkan sesuai nama.';
+            locate.hidden = false;
+        }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+    }
+
+    locate.hidden = false;
+    locate.addEventListener('click', request);
+
+    // Kalau izin lokasi sudah pernah diberikan, langsung urutkan tanpa menunggu klik.
+    navigator.permissions?.query({ name: 'geolocation' })
+        .then((p) => { if (p.state === 'granted') request(); })
+        .catch(() => {});
+});

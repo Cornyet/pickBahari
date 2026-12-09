@@ -10,7 +10,7 @@ class AdminController extends Controller
 {
     public function loginForm()
     {
-        return Auth::check() ? redirect()->route('admin.orders') : view('admin.login');
+        return Auth::user()?->is_admin ? redirect()->route('admin.orders') : view('admin.login');
     }
 
     public function login(Request $request)
@@ -23,7 +23,7 @@ class AdminController extends Controller
             'password.required' => 'Isi password.',
         ]);
 
-        if (! Auth::attempt(['name' => $credentials['username'], 'password' => $credentials['password']])) {
+        if (! Auth::attempt(['name' => $credentials['username'], 'password' => $credentials['password'], 'is_admin' => true])) {
             return back()
                 ->withErrors(['username' => 'Username atau password salah.'])
                 ->onlyInput('username');

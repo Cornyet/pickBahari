@@ -2,31 +2,32 @@
 
 namespace App\Support;
 
+use App\Models\Warteg;
 use Illuminate\Support\Collection;
 
 /** "Piring" (keranjang) yang disimpan di session. */
 class Plate
 {
-    public const PAYMENTS = [
-        'tunai' => 'Tunai',
-        'gopay' => 'GoPay',
-        'ovo' => 'OVO',
-        'shopeepay' => 'ShopeePay',
-    ];
+    /** Batas porsi per menu dalam satu pesanan. */
+    public const MAX_QTY = 30;
 
     public static function items(): array
     {
         return session('plate.items', []);
     }
 
-    public static function add(string $id, int $quantity = 1): void
+    /** Tambah porsi. Mengembalikan false kalau jumlahnya terpotong oleh MAX_QTY. */
+    public static function add(string $id, int $quantity = 1): bool
     {
         if (! Menu::find($id)) {
-            return;
+            return true;
         }
         $items = self::items();
-        $items[$id] = ($items[$id] ?? 0) + $quantity;
+        $wanted = ($items[$id] ?? 0) + $quantity;
+        $items[$id] = min($wanted, self::MAX_QTY);
         session(['plate.items' => $items]);
+
+        return $wanted <= self::MAX_QTY;
     }
 
     public static function dec(string $id): void
@@ -48,27 +49,30 @@ class Plate
         session(['plate.items' => $items]);
     }
 
-    public static function replace(array $items, ?string $portion = null, ?string $note = null): void
+    public static function replace(array $items, ?string $note = null): void
     {
-        session(['plate.items' => $items]);
-        if ($portion !== null) {
-            session(['plate.portion' => $portion]);
-        }
+        session(['plate.items' => array_map(fn ($qty) => min((int) $qty, self::MAX_QTY), $items)]);
         if ($note !== null) {
             session(['plate.note' => $note]);
         }
     }
 
-    public static function portion(): string
-    {
-        $p = session('plate.portion', 'normal');
-
-        return isset(Menu::PORTIONS[$p]) ? $p : 'normal';
-    }
-
     public static function note(): string
     {
         return (string) session('plate.note', '');
+    }
+
+    /** Warteg tempat pesanan diambil atau dibuat. Null kalau belum dipilih atau sudah tutup/dihapus. */
+    public static function warteg(): ?Warteg
+    {
+        $id = session('plate.warteg');
+
+        return $id ? Warteg::open()->find($id) : null;
+    }
+
+    public static function chooseWarteg(int $id): void
+    {
+        session(['plate.warteg' => $id]);
     }
 
     public static function lines(): Collection

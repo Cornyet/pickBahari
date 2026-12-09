@@ -18,9 +18,13 @@ Jalankan `npm run dev` di satu terminal, lalu `php artisan serve` di terminal la
 
 Migration membuat tabel `foods`, dan `FoodSeeder` memasukkan 27 hidangan contoh. Untuk menambahkan kembali baris demo yang belum ada, jalankan `php artisan db:seed --class=FoodSeeder`. Seeder menjaga perubahan pada baris yang sudah ada.
 
-Nama, harga, kategori, rasa, dan informasi gizi bisa diedit di phpMyAdmin. Pertahankan nilai `slug` untuk hidangan yang sudah ada agar foto, tautan menu, dan rujukan favorit atau pesanan tetap cocok. Foto menu ada di `public/images/menu/{slug}.jpg`, dengan kredit di `public/images/menu/CREDITS.md`.
+Nama, harga, kategori, rasa, dan informasi gizi bisa dikelola di halaman admin `/admin/menu` (tambah, ubah, hapus). Pertahankan nilai `slug` untuk hidangan yang sudah ada agar foto, tautan menu, dan rujukan favorit atau pesanan tetap cocok. Foto menu ada di `public/images/menu/{slug}.jpg`, dengan kredit di `public/images/menu/CREDITS.md`.
 
 Nilai gizi di halaman detail adalah data contoh per porsi. Pilihan selera, piring, favorit, dan riwayat memakai sesi yang disimpan di MySQL. Pesanan dan pembayaran masih berupa simulasi.
+
+## Warteg mitra
+
+Tabel `wartegs` berisi warteg contoh (fiktif) dari `WartegSeeder`. Admin mengelolanya di `/admin/warteg`, termasuk koordinat lokasi. Di keranjang, pembeli memilih warteg tempat pesanan dibuat; daftar diurutkan dari yang terdekat memakai lokasi browser. Untuk database yang sudah ada, jalankan `php artisan migrate` lalu `php artisan db:seed --class=WartegSeeder`.
 
 ## Struktur
 

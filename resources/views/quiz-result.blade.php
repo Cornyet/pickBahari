@@ -12,7 +12,7 @@
             <section class="panel padded">
                 <p class="category">{{ Menu::CATEGORIES[$item['cat']] }}</p>
                 <h2 class="mt-3">{{ $item['name'] }}</h2>
-                @if($item['id']==='nasi-ayam-goreng')<p class="mt-3">Porsi lengkap dengan ayam gurih dan sambal.</p>@endif
+                @if($item['description'])<p class="mt-3">{{ $item['description'] }}</p>@endif
                 <p class="price detail-price mt-3">{{ Menu::rp($item['price']) }}</p>
                 <div class="actions mt-4"><a class="action" href="{{ route('menu.show',$item['id']) }}">Lihat Menu Ini</a><a class="action action-outline" href="{{ route('quiz.show') }}">Ulangi Kuis</a></div>
             </section>

@@ -12,13 +12,16 @@
                 <thead><tr><th>Nomor Pesanan</th><th>Isi Pesanan</th><th>Total</th><th>Status</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                 <tbody>
                 @foreach($history as $index => $order)
-                    @php $names = collect($order['items'])->map(fn ($qty, $slug) => (Menu::find($slug)['name'] ?? $slug).($qty > 1 ? ' × '.$qty : ''))->implode(', '); @endphp
+                    @php $names = collect($order['items'])->map(fn ($qty, $slug) => ($order['names'][$slug] ?? Menu::find($slug)['name'] ?? $slug).($qty > 1 ? ' × '.$qty : ''))->implode(', '); @endphp
                     <tr><td><strong>{{ $order['number'] ?? 'Pesanan lama' }}</strong></td><td>{{ $names }}</td><td><strong>{{ Menu::rp($order['total']) }}</strong></td><td><span class="order-status">{{ $statusLabels[$order['number'] ?? ''] ?? 'Tercatat' }}</span></td><td>
                         <details><summary>Lihat Detail</summary>
                             @if (($order['fulfillment'] ?? 'pickup') === 'delivery')
                                 <p>Diantar ke {{ $order['address'] }}</p>
                             @else
                                 <p>Ambil sendiri</p>
+                            @endif
+                            @if (! empty($order['warteg']))
+                                <p>Warteg: {{ $order['warteg']['name'] }}</p>
                             @endif
                             <p>{{ $order['note'] ?: 'Tanpa catatan' }}</p>
                             <form method="POST" action="{{ route('plate.reorder', $index) }}">@csrf<button class="action action-outline">Pesan lagi</button></form>

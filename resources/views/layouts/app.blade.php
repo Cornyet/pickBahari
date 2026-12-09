@@ -7,8 +7,8 @@
     <title>@yield('title', 'Menu warteg') · PickBahari</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/warteg.css') }}?v=pickbahari-checkout">
-    <script src="{{ asset('js/pickbahari.js') }}?v=pickbahari-checkout" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/warteg.css') }}?v=pickbahari-warteg">
+    <script src="{{ asset('js/pickbahari.js') }}?v=pickbahari-warteg" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Ke isi halaman</a>

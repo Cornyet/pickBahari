@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\Warteg;
 use App\Support\Menu;
 use App\Support\Plate;
 use Illuminate\Http\Request;
@@ -13,24 +14,45 @@ class PlateController extends Controller
     {
         return view('plate', [
             'lines'   => Plate::lines(),
-            'portion' => Plate::portion(),
-            'note'    => Plate::note(),
             'total'   => Plate::total(),
+            'wartegs' => Warteg::open()->orderBy('name')->get(),
+            'warteg'  => Plate::warteg(),
         ]);
+    }
+
+    public function chooseWarteg(Request $request)
+    {
+        $data = $request->validate([
+            'warteg_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('wartegs', 'id')->where('is_open', true)],
+        ], [
+            'warteg_id.required' => 'Pilih salah satu warteg dulu.',
+            'warteg_id.exists'   => 'Warteg itu sedang tidak menerima pesanan.',
+        ]);
+        Plate::chooseWarteg((int) $data['warteg_id']);
+
+        return back()->with('status', 'Pesanan akan dibuat di '.Plate::warteg()->name.'.');
+    }
+
+    /** Kalau ada warteg yang buka, pembeli wajib memilih salah satu sebelum checkout. */
+    private function missingWarteg(): bool
+    {
+        return ! Plate::warteg() && Warteg::open()->exists();
     }
 
     public function add(Request $request, string $id)
     {
         $item = Menu::find($id);
         abort_unless($item, 404);
-        $quantity = $request->validate(['quantity' => 'sometimes|required|integer|min:1|max:30'])['quantity'] ?? 1;
-        Plate::add($id, (int) $quantity);
+        $quantity = $request->validate(['quantity' => 'sometimes|required|integer|min:1|max:'.Plate::MAX_QTY])['quantity'] ?? 1;
+        $capped = ! Plate::add($id, (int) $quantity);
 
         if ($request->expectsJson()) {
-            return response()->json(['count' => Plate::count()]);
+            return response()->json(['count' => Plate::count(), 'capped' => $capped]);
         }
 
-        return back()->with('status', $item['name'] . ' masuk ke piring.');
+        return $capped
+            ? back()->with('error', 'Maksimal '.Plate::MAX_QTY.' porsi '.$item['name'].' per pesanan.')
+            : back()->with('status', $item['name'].' masuk ke piring.');
     }
 
     public function dec(string $id)
@@ -52,8 +74,11 @@ class PlateController extends Controller
         if (Plate::lines()->isEmpty()) {
             return redirect()->route('plate.show');
         }
+        if ($this->missingWarteg()) {
+            return redirect()->route('plate.show')->with('error', 'Pilih warteg terdekat dulu sebelum checkout.');
+        }
 
-        return view('checkout', ['lines' => Plate::lines(), 'total' => Plate::total()]);
+        return view('checkout', ['lines' => Plate::lines(), 'total' => Plate::total(), 'warteg' => Plate::warteg()]);
     }
 
     public function confirmation()
@@ -65,23 +90,15 @@ class PlateController extends Controller
             : redirect()->route('profile.history');
     }
 
-    public function update(Request $request)
-    {
-        $data = $request->validate([
-            'portion' => 'required|in:setengah,normal,jumbo',
-            'note'    => 'nullable|string|max:120',
-        ]);
-
-        session(['plate.portion' => $data['portion'], 'plate.note' => $data['note'] ?? '']);
-
-        return back();
-    }
-
     public function order(Request $request)
     {
         if (Plate::lines()->isEmpty()) {
             return back()->with('error', 'Piringnya masih kosong, pilih lauk dulu ya.');
         }
+        if ($this->missingWarteg()) {
+            return redirect()->route('plate.show')->with('error', 'Warteg yang dipilih sudah tidak tersedia. Pilih warteg lain dulu.');
+        }
+        $warteg = Plate::warteg();
 
         $customer = $request->validate([
             'name' => 'required|string|max:100',
@@ -93,17 +110,21 @@ class PlateController extends Controller
             'address.required' => 'Isi alamat pengantaran untuk pesanan yang diantar.',
         ]);
 
-        $number = 'WP-'.strtoupper(str()->random(6));
+        do {
+            $number = 'WP-'.strtoupper(str()->random(6));
+        } while (Order::where('number', $number)->exists());
 
         // Simpan ke database supaya admin bisa melihat dan memproses pesanan ini.
         Order::create([
             'number'      => $number,
+            'warteg_id'   => $warteg?->id,
+            'warteg_name' => $warteg?->name,
             'name'        => $customer['name'],
             'phone'       => $customer['phone'],
             'fulfillment' => $customer['fulfillment'] ?? 'pickup',
             'address'     => $customer['address'] ?? null,
             'note'        => $customer['note'] ?? '',
-            'portion'     => Plate::portion(),
+            'portion'     => null,
             'payment'     => 'tunai',
             'total'       => Plate::total(),
             'items'       => Plate::lines()->map(fn ($l) => [
@@ -118,11 +139,13 @@ class PlateController extends Controller
         array_unshift($history, [
             'at'      => now()->toIso8601String(),
             'items'   => Plate::items(),
-            'portion' => Plate::portion(),
+            // Nama saat dipesan, supaya riwayat tidak ikut berubah kalau menu diganti atau dihapus.
+            'names'   => Plate::lines()->map(fn ($l) => $l['item']['name'])->all(),
             'note'    => $customer['note'] ?? '',
             'total'   => Plate::total(),
             'payment' => 'tunai',
             'number'  => $number,
+            'warteg'  => $warteg ? ['name' => $warteg->name, 'area' => $warteg->area, 'address' => $warteg->address] : null,
             'name'    => $customer['name'],
             'phone'   => $customer['phone'],
             'fulfillment' => $customer['fulfillment'] ?? 'pickup',
@@ -139,7 +162,7 @@ class PlateController extends Controller
         $h = session('history', [])[$index] ?? null;
         abort_unless($h, 404);
 
-        Plate::replace($h['items'], $h['portion'], $h['note']);
+        Plate::replace($h['items'], $h['note'] ?? '');
 
         return redirect()->route('plate.show')->with('status', 'Pesanan yang lama sudah masuk piring lagi.');
     }

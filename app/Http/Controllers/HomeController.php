@@ -12,7 +12,7 @@ class HomeController extends Controller
 
         return view('home', [
             'pref' => $pref,
-            'recs' => collect(['nasi-ayam-goreng', 'telur-balado', 'tempe-orek'])->map(fn ($id) => Menu::find($id))->filter(),
+            'recs' => Menu::featured()->reject(fn ($i) => $i['cat'] === 'minuman')->take(3)->values(),
             'lines' => \App\Support\Plate::lines(),
             'total' => \App\Support\Plate::total(),
         ]);

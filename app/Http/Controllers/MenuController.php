@@ -33,10 +33,8 @@ class MenuController extends Controller
             ->when(is_numeric($pedas), fn ($c) => $c->filter(fn ($i) => $i['spicy'] === (int) $pedas))
             ->values();
 
-        $featured = array_flip(['nasi-ayam-goreng', 'telur-balado', 'tempe-orek', 'es-teh-manis']);
-
         return view('menu', [
-            'items'    => $items->sortBy(fn ($item) => $featured[$item['id']] ?? count($featured))->values(),
+            'items'    => $items->sortBy(fn ($item) => $item['featured'] ? 0 : 1)->values(),
             'cari'     => $cari,
             'kategori' => $kategori,
             'harga'    => $harga,
