@@ -67,7 +67,7 @@ class Plate
     {
         $id = session('plate.warteg');
 
-        return $id ? Warteg::open()->find($id) : null;
+        return $id ? once(fn () => Warteg::open()->find($id)) : null;
     }
 
     public static function chooseWarteg(int $id): void

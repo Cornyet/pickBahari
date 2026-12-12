@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\BranchCatalog;
 use App\Support\Menu;
 use App\Support\Plate;
 use Illuminate\Http\Request;
@@ -50,11 +51,13 @@ class RandomizeController extends Controller
         $current = (array) $request->input('current', []);
         $lockInput = (array) $request->input('lock', []);
 
+        $eligible = Menu::eligible($pref)->filter(fn ($item) => Menu::isAvailable($item));
         $locks = [];
         $fixed = [];
         foreach (array_keys(self::SLOTS) as $slot) {
             $id = $current[$slot] ?? null;
-            if (! empty($lockInput[$slot]) && $id && Menu::find($id)) {
+            $allowedCategories = $slot === 'lauk' ? ['hewani', 'nabati'] : [$slot];
+            if (is_string($id) && !empty($lockInput[$slot]) && in_array($eligible->get($id)['cat'] ?? null, $allowedCategories, true)) {
                 $locks[$slot] = true;
                 $fixed[$slot] = $id;
             }
@@ -72,22 +75,36 @@ class RandomizeController extends Controller
     public function addToPlate()
     {
         $ids = session('random.result', []);
-        if ($ids) {
-            $items = ['nasi-putih' => 1];
-            foreach ($ids as $id) {
-                $items[$id] = 1;
-            }
-            Plate::replace($items);
+        if (!$ids) {
+            return redirect()->route('random.show')->with('error', 'Acak lauk dulu sebelum menambahkannya.');
         }
 
-        return redirect()->route('plate.show')->with('status', 'Hasil acakan sudah jadi isi piring kamu.');
+        $slugs = array_unique(['nasi-putih', ...array_values($ids)]);
+        $branch = Plate::warteg();
+        $unavailable = $branch
+            ? BranchCatalog::unavailable($branch->id, $slugs)->isNotEmpty()
+            : collect($slugs)->contains(fn ($slug) => Menu::find($slug) === null);
+        if ($unavailable) {
+            return back()->with('error', 'Ada lauk yang habis di cabang ini. Acak ulang atau ganti warteg.');
+        }
+
+        $capped = false;
+        foreach ($slugs as $slug) {
+            if (!Plate::add($slug)) {
+                $capped = true;
+            }
+        }
+
+        return redirect()->route('plate.show')->with('status', $capped
+            ? 'Hasil acakan ditambahkan. Lauk yang sudah 30 porsi tetap pada batasnya.'
+            : 'Hasil acakan ditambahkan ke keranjang.');
     }
 
     /** Pilih kombinasi acak yang muat di budget, boleh ada slot yang dikunci. */
     private function pick(array $pref, array $fixed): array
     {
         $budget = $pref['budget'] - Menu::ricePrice();
-        $eligible = Menu::eligible($pref);
+        $eligible = Menu::eligible($pref)->filter(fn ($item) => Menu::isAvailable($item));
 
         $pools = [
             'lauk'   => $eligible->whereIn('cat', ['hewani', 'nabati'])->values()->all(),

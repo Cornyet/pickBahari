@@ -13,6 +13,11 @@ class FoodSeeder extends Seeder
         // 1 porsi. Angka contoh untuk demo, tanpa pengukuran laboratorium.
         // Protein, karbohidrat, lemak, serat (g); natrium, kalium, kalsium, zat besi (mg).
         $foods = [
+            ['Paket Nasi Rendang', 'paket', 22000, 'gurih', true, false, 1, 640, [27, 62, 31, 5, 850, 530, 90, 4.1]],
+            ['Paket Nasi Telur Balado', 'paket', 14000, 'pedas', false, false, 2, 460, [16, 60, 16, 4, 535, 320, 60, 2.1]],
+            ['Paket Nasi Tempe Orek', 'paket', 12000, 'manis', false, true, 0, 420, [15, 66, 12, 6, 450, 410, 115, 2.6]],
+            ['Tahu Goreng Bumbu Kuning', 'nabati', 4000, 'gurih', false, true, 0, 110, [8, 6, 6, 1, 190, 125, 65, 1.1]],
+            ['Es Jeruk Nipis', 'minuman', 4500, 'manis', false, true, 0, 65, [0, 16, 0, 0, 5, 70, 15, 0.1]],
             ['Nasi Ayam Goreng', 'paket', 18000, 'gurih', false, false, 1, 560, [30, 61, 21, 3, 700, 400, 45, 2]],
             ['Nasi Putih', 'nasi', 4000, 'tawar', false, true, 0, 200, [4, 44, 1, 1, 3, 35, 12, .3]],
             ['Ayam Goreng Kremes', 'hewani', 12000, 'gurih', false, false, 0, 260, [22, 10, 15, 1, 540, 260, 28, 1.4]],

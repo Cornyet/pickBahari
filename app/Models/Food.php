@@ -16,8 +16,13 @@ class Food extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'slug', 'name', 'description', 'featured', 'cat', 'price', 'taste', 'santan', 'veg', 'spicy', 'kcal', ...self::NUTRIENTS,
+        'slug', 'name', 'description', 'featured', 'warteg_id', 'source_food_id', 'image_path', 'nutrition_source', 'cat', 'price', 'taste', 'santan', 'veg', 'spicy', 'kcal', ...self::NUTRIENTS,
     ];
+
+    public function sourceFood(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(self::class, 'source_food_id');
+    }
 
     public const TASTES = ['gurih', 'pedas', 'manis', 'tawar'];
 

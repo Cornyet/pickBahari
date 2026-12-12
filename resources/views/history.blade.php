@@ -3,7 +3,7 @@
 @section('title', 'Riwayat Pesanan')
 @section('content')
 <div class="wrap block">
-    <p class="crumb">Beranda / Profil / Riwayat Pesanan</p>
+    <p class="crumb">Beranda / Pesanan</p>
     <h1>Riwayat Pesanan</h1>
     <p class="muted intro">Lihat status dan detail pesananmu.</p>
     <div class="panel padded table-responsive">

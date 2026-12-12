@@ -16,7 +16,7 @@ class EnsureAdmin
             return redirect()->guest(route('admin.login'));
         }
         // Login saja tidak cukup: akun harus ditandai sebagai admin.
-        abort_unless(Auth::user()->is_admin, 403, 'Akun ini bukan admin.');
+        abort_unless(Auth::user()->is_admin && Auth::user()->warteg_id, 403, 'Akun admin belum terhubung ke cabang warteg.');
 
         return $next($request);
     }

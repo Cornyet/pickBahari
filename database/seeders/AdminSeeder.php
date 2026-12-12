@@ -11,6 +11,10 @@ class AdminSeeder extends Seeder
     public function run(): void
     {
         $admin = User::firstOrNew(['name' => 'admin']);
+        if ($admin->exists) {
+            return;
+        }
+
         // is_admin sengaja tidak mass-assignable, jadi diisi langsung.
         $admin->forceFill(['email' => 'admin@pickbahari.local', 'password' => 'pass', 'is_admin' => true])->save();
     }

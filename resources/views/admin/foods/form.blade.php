@@ -13,14 +13,10 @@
 <div class="adm-crud">
     <div class="adm-head">
         <h1>{{ $editing ? 'Ubah '.$food->name : 'Tambah menu' }}</h1>
-        @if ($editing)
-            <p class="adm-muted">Slug <code>{{ $food->slug }}</code> tetap sama supaya foto dan tautan menu tidak putus.</p>
-        @else
-            <p class="adm-muted">Foto bisa ditambahkan nanti di <code>public/images/menu/{slug}.jpg</code>.</p>
-        @endif
+        <p class="adm-muted">Atur info, foto, dan harga menu untuk cabangmu.</p>
     </div>
 
-    <form class="adm-form" method="POST" action="{{ $editing ? route('admin.foods.update', $food) : route('admin.foods.store') }}">
+    <form class="adm-form" method="POST" enctype="multipart/form-data" action="{{ $editing ? route('admin.foods.update', $food) : route('admin.foods.store') }}">
         @csrf
         @if ($editing) @method('PUT') @endif
 
@@ -64,12 +60,6 @@
             </div>
 
             <div class="adm-field">
-                <label for="kcal">Kalori (kkal)</label>
-                <input id="kcal" type="number" name="kcal" min="0" max="5000" value="{{ old('kcal', $food->kcal) }}" required @error('kcal') aria-invalid="true" @enderror>
-                @error('kcal')<p class="adm-error">{{ $message }}</p>@enderror
-            </div>
-
-            <div class="adm-field">
                 <label for="spicy">Tingkat pedas (0–3)</label>
                 <input id="spicy" type="number" name="spicy" min="0" max="3" value="{{ old('spicy', $food->spicy) }}" required @error('spicy') aria-invalid="true" @enderror>
                 @error('spicy')<p class="adm-error">{{ $message }}</p>@enderror
@@ -84,19 +74,48 @@
             </div>
         </div>
 
-        <fieldset>
+        <div class="adm-upload">
+            <div class="adm-field">
+                <label for="image">Foto menu</label>
+                <input id="image" type="file" name="image" accept=".png,.jpg,.jpeg,image/png,image/jpeg" data-menu-image>
+                <p class="adm-hint">PNG atau JPEG, maks. 4 MB.</p>
+                @error('image')<p class="adm-error">{{ $message }}</p>@enderror
+            </div>
+            @if ($editing)
+                @include('partials.thumb', ['item' => ['id' => $food->slug, 'image_slug' => $food->sourceFood?->slug ?? $food->slug, 'image_path' => $food->image_path, 'name' => $food->name], 'class' => 'adm-food-photo'])
+            @endif
+            <img class="adm-image-preview" data-menu-preview alt="Pratinjau foto baru" hidden>
+        </div>
+
+        <div class="adm-nutrition">
+            <input type="hidden" name="nutrition_manual" value="0">
+            <label class="adm-check">
+                <input id="nutrition-manual" type="checkbox" name="nutrition_manual" value="1" @checked((bool) old('nutrition_manual', $food->nutrition_source === 'manual'))>
+                Edit sendiri gizi per porsi
+            </label>
+            <p class="adm-hint">Mode otomatis memakai estimasi AI jika tersambung atau rata-rata kategori katalog sebagai cadangan.</p>
+        <fieldset class="nutrition-fields">
             <legend>Gizi per porsi</legend>
             <div class="adm-grid">
+            <div class="adm-field">
+                <label for="kcal">Kalori (kkal)</label>
+                <input id="kcal" type="number" name="kcal" min="0" max="5000" value="{{ old('kcal', $food->kcal) }}" @error('kcal') aria-invalid="true" @enderror>
+                @error('kcal')<p class="adm-error">{{ $message }}</p>@enderror
+            </div>
+
+
                 @foreach (Food::NUTRIENTS as $key)
                     <div class="adm-field">
                         <label for="{{ $key }}">{{ $nutrientLabels[$key] }}</label>
                         <input id="{{ $key }}" type="number" name="{{ $key }}" min="0" max="99999" step="0.01"
-                            value="{{ old($key, $food->{$key} ?? 0) }}" required @error($key) aria-invalid="true" @enderror>
+                            value="{{ old($key, $food->{$key} ?? null) }}" @error($key) aria-invalid="true" @enderror>
                         @error($key)<p class="adm-error">{{ $message }}</p>@enderror
                     </div>
                 @endforeach
             </div>
         </fieldset>
+
+        </div>
 
         <div class="adm-form-actions">
             <button class="adm-btn">{{ $editing ? 'Simpan perubahan' : 'Tambah menu' }}</button>

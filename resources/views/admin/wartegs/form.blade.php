@@ -1,17 +1,33 @@
 @extends('layouts.admin')
 @php $editing = $warteg->exists; @endphp
-@section('title', $editing ? 'Ubah warteg' : 'Tambah warteg')
+@section('title', $editing ? 'Ubah warteg' : 'Daftarkan warteg')
 @section('content')
 <div class="adm-crud">
     <div class="adm-head">
-        <h1>{{ $editing ? 'Ubah '.$warteg->name : 'Tambah warteg' }}</h1>
+        <h1>{{ $editing ? 'Ubah '.$warteg->name : 'Daftarkan warteg' }}</h1>
         <p class="adm-muted">Koordinat dipakai untuk mengurutkan warteg terdekat dari lokasi pembeli. Salin dari Google Maps atau OpenStreetMap.</p>
     </div>
 
-    <form class="adm-form" method="POST" action="{{ $editing ? route('admin.wartegs.update', $warteg) : route('admin.wartegs.store') }}">
+    <form class="adm-form" method="POST" action="{{ $editing ? route('admin.wartegs.update', $warteg) : route('admin.register.submit') }}">
         @csrf
         @if ($editing) @method('PUT') @endif
 
+        @unless($editing)
+            <fieldset>
+                <legend>Akun pengelola</legend>
+                <div class="adm-grid">
+                    <div class="adm-field wide">
+                        <label for="username">Username</label>
+                        <input id="username" name="username" autocomplete="username" value="{{ old('username') }}" minlength="3" maxlength="40" required>
+                        @error('username')<p class="adm-error">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="adm-field"><label for="password">Password</label><input id="password" type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+                        @error('password')<p class="adm-error">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="adm-field"><label for="password_confirmation">Ulangi password</label><input id="password_confirmation" type="password" name="password_confirmation" minlength="8" maxlength="72" autocomplete="new-password" required></div>
+                </div>
+            </fieldset>
+        @endunless
         <div class="adm-grid">
             <div class="adm-field wide">
                 <label for="name">Nama warteg</label>
@@ -61,8 +77,8 @@
         </div>
 
         <div class="adm-form-actions">
-            <button class="adm-btn">{{ $editing ? 'Simpan perubahan' : 'Tambah warteg' }}</button>
-            <a class="adm-btn adm-btn-outline" href="{{ route('admin.wartegs.index') }}">Batal</a>
+            <button class="adm-btn">{{ $editing ? 'Simpan perubahan' : 'Daftarkan warteg' }}</button>
+            <a class="adm-btn adm-btn-outline" href="{{ $editing ? route('admin.wartegs.index') : route('admin.login') }}">Batal</a>
         </div>
     </form>
 </div>

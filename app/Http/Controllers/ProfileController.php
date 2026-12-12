@@ -24,11 +24,16 @@ class ProfileController extends Controller
 
     public function save(Request $request)
     {
+        $email = $request->input('email');
+        if (is_string($email)) {
+            $request->merge(['email' => trim($email) ?: null]);
+        }
+
         $profile = $request->validate([
-            'name' => 'required|string|max:100',
+            'name' => 'nullable|string|max:100',
             'phone' => 'nullable|string|max:24',
-            'email' => 'nullable|email|max:150',
-        ]);
+            'email' => 'nullable|string|email:filter|max:150',
+        ], ['email.email' => 'Masukkan alamat email yang valid, misalnya nama@contoh.com.']);
         session(['customer' => $profile]);
 
         return back()->with('status', 'Profil disimpan.');

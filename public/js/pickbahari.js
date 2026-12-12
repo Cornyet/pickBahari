@@ -4,7 +4,7 @@ let announcementTimer;
 function announce(message) {
     toast.textContent = message;
     clearTimeout(announcementTimer);
-    announcementTimer = setTimeout(() => { toast.textContent = ''; }, 3500);
+    announcementTimer = setTimeout(() => { toast.textContent = ''; }, 3000);
 }
 
 let pending = false;
@@ -29,6 +29,13 @@ document.addEventListener('submit', async (event) => {
             body,
             headers: { Accept: 'application/json' },
         });
+        if (response.status === 409) {
+            const result = await response.json();
+            if (result.picker) {
+                await openBranchPicker(result.picker);
+                return;
+            }
+        }
         if (!response.ok || response.redirected) throw new Error('Request failed');
 
         const result = await response.json();
@@ -38,6 +45,10 @@ document.addEventListener('submit', async (event) => {
             announce(result.favorite ? 'Disimpan ke favorit.' : 'Dihapus dari favorit.');
             if (!result.favorite && form.closest('[data-favorites]')) window.location.reload();
         } else {
+            if (form.hasAttribute('data-refresh-cart')) {
+                window.location.reload();
+                return;
+            }
             document.querySelector('[data-plate-count]').textContent = result.count;
             announce(result.capped
                 ? 'Maksimal 30 porsi ' + form.dataset.dish + ' per pesanan.'
@@ -76,11 +87,19 @@ if (quiz) {
         progress.value = index + 1;
         back.hidden = !index;
         next.type = index < steps.length - 1 ? 'button' : 'submit';
-        next.textContent = index < steps.length - 1 ? 'Lanjut' : 'Lihat rekomendasi';
+        next.textContent = index < steps.length - 1 ? 'Lanjut' : 'Lihat pilihan menu';
         if (focus) steps[index].querySelector('input:checked, input')?.focus();
     }
-    next.addEventListener('click', () => {
-        if (step < steps.length - 1 && steps[step].querySelector('input:checked')) show(step + 1, true);
+    next.addEventListener('click', (event) => {
+        if (step >= steps.length - 1) return;
+        event.preventDefault();
+        if (steps[step].querySelector('input:checked')) show(step + 1, true);
+    });
+    quiz.addEventListener('submit', (event) => {
+        if (step < steps.length - 1) {
+            event.preventDefault();
+            next.click();
+        }
     });
     back.addEventListener('click', () => show(step - 1, true));
     show(0);
@@ -100,17 +119,17 @@ if (fulfillment) {
 }
 
 // Warteg terdekat: urutkan daftar berdasarkan jarak dari lokasi browser.
-document.querySelectorAll('[data-nearby]').forEach((box) => {
+function setupNearby(box) {
     const list = box.querySelector('[data-nearby-list]');
     const status = box.querySelector('[data-nearby-status]');
     const locate = box.querySelector('[data-nearby-locate]');
-    if (!list || !locate || !navigator.geolocation) return;
+    if (!list || !locate || !navigator.geolocation || !window.isSecureContext) return;
 
     const rad = (deg) => deg * Math.PI / 180;
     function km(lat1, lng1, lat2, lng2) {
         const a = Math.sin(rad(lat2 - lat1) / 2) ** 2
             + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
-        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
     }
     const format = (d) => d < 1 ? Math.round(d * 1000) + ' m' : d.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' km';
 
@@ -120,12 +139,14 @@ document.querySelectorAll('[data-nearby]').forEach((box) => {
             el,
             d: km(latitude, longitude, Number(el.dataset.lat), Number(el.dataset.lng)),
         }));
-        items.sort((a, b) => a.d - b.d);
+        items.sort((a, b) => Number(b.el.dataset.open !== '0') - Number(a.el.dataset.open !== '0') || a.d - b.d);
         items.forEach(({ el, d }, i) => {
-            el.querySelector('[data-distance]').textContent = format(d) + (i === 0 ? ' · Terdekat' : '');
+            el.querySelector('[data-distance]').textContent = format(d) + (i === 0 && el.dataset.open !== '0' ? ' · Terdekat' : '');
             list.appendChild(el);
         });
-        status.textContent = 'Diurutkan dari yang paling dekat dengan lokasimu.';
+        if (items.some(({ el }) => el.dataset.open !== '0')) {
+            status.textContent = 'Cabang yang buka ditampilkan dulu, dari yang paling dekat.';
+        }
         locate.hidden = true;
     }
 
@@ -144,4 +165,59 @@ document.querySelectorAll('[data-nearby]').forEach((box) => {
     navigator.permissions?.query({ name: 'geolocation' })
         .then((p) => { if (p.state === 'granted') request(); })
         .catch(() => {});
-});
+}
+
+function setupBranchForm(box) {
+    const confirmation = box.querySelector('[data-branch-confirm]');
+    if (!confirmation) return;
+    const checkbox = confirmation.querySelector('input');
+    const description = confirmation.querySelector('[data-branch-losses]');
+
+    function updateLosses() {
+        const selected = box.querySelector('input[name="warteg_id"]:checked');
+        const losses = selected?.closest('[data-warteg]').dataset.cartLosses || '';
+        checkbox.checked = false;
+        checkbox.required = Boolean(losses);
+        confirmation.hidden = !losses;
+        description.textContent = losses ? ' · ' + losses : '';
+    }
+
+    box.addEventListener('change', (event) => {
+        if (event.target.name === 'warteg_id') updateLosses();
+    });
+    updateLosses();
+}
+
+function setupBranchPickers(container) {
+    container.querySelectorAll('[data-nearby]').forEach(setupNearby);
+    container.querySelectorAll('[data-branch-form]').forEach(setupBranchForm);
+}
+
+const branchDialog = document.querySelector('[data-branch-dialog]');
+async function openBranchPicker(url) {
+    if (!branchDialog?.showModal) {
+        window.location.assign(url);
+        return;
+    }
+    const body = branchDialog.querySelector('[data-branch-content]');
+    try {
+        const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok || response.redirected) throw new Error('Warteg belum bisa ditampilkan');
+        body.innerHTML = await response.text();
+        setupBranchPickers(body);
+        if (!branchDialog.open) branchDialog.showModal();
+    } catch {
+        window.location.assign(url);
+    }
+}
+
+if (branchDialog) {
+    branchDialog.querySelector('[data-branch-close]').addEventListener('click', () => branchDialog.close());
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[data-branch-picker]');
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        openBranchPicker(link.href);
+    });
+}
+setupBranchPickers(document);

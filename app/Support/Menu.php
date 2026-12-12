@@ -42,16 +42,16 @@ class Menu
         40000 => ['label' => 'Santai', 'desc' => 'Sampai Rp40.000', 'emoji' => '💰'],
     ];
 
-    public static function all(): Collection
+    public static function all(bool $useBranch = true): Collection
     {
-        return Food::query()->orderBy('id')->get()
+        return BranchCatalog::catalog($useBranch ? Plate::warteg()?->id : null)->with('sourceFood')->orderBy('id')->get()
             ->map(fn (Food $food) => self::item($food))
             ->keyBy('id');
     }
 
     public static function find(string $id): ?array
     {
-        $food = Food::query()->where('slug', $id)->first();
+        $food = Food::query()->with('sourceFood')->where('slug', $id)->first();
 
         return $food ? self::item($food) : null;
     }
@@ -59,10 +59,26 @@ class Menu
     private static function item(Food $food): array
     {
         return [
-            ...$food->only(['name', 'description', 'featured', 'cat', 'price', 'taste', 'santan', 'veg', 'spicy', 'kcal', ...Food::NUTRIENTS]),
+            ...$food->only(['name', 'description', 'featured', 'image_path', 'nutrition_source', 'warteg_id', 'source_food_id', 'cat', 'price', 'taste', 'santan', 'veg', 'spicy', 'kcal', ...Food::NUTRIENTS]),
             'id' => $food->slug,
+            'food_id' => $food->id,
+            'image_slug' => $food->sourceFood?->slug ?? $food->slug,
             'bg' => self::BG[$food->cat] ?? '#f4f0e8',
         ];
+    }
+
+    public static function isAvailable(array $item): bool
+    {
+        $branch = Plate::warteg();
+        if (!$branch) {
+            return true;
+        }
+
+        $overrides = once(fn () => BranchCatalog::overrides($branch->id));
+        $override = $overrides->get($item['food_id'] ?? null);
+
+        return (!$item['warteg_id'] || (int) $item['warteg_id'] === $branch->id)
+            && ($override === null || ($override->is_available && $override->removed_at === null));
     }
 
     /** Menu unggulan (diatur admin), urut sesuai id. */
@@ -83,15 +99,35 @@ class Menu
     }
 
     /** Menu yang lolos pantangan pengguna. */
-    public static function eligible(array $pref): Collection
+    public static function eligible(array $pref, bool $useBranch = true): Collection
     {
-        return self::all()->filter(function ($i) use ($pref) {
+        return self::all($useBranch)->filter(function ($i) use ($pref) {
             return match ($pref['pantang'] ?? 'bebas') {
                 'tanpa_santan' => ! $i['santan'],
                 'vegetarian'   => $i['veg'],
                 default        => true,
             };
         });
+    }
+
+    public static function quizChoices(array $pref, ?string $appetite): Collection
+    {
+        $eligible = self::eligible($pref, false)->filter(fn ($food) => $food['price'] <= ($pref['budget'] ?? 25000));
+        $sides = ['hewani', 'nabati', 'sayur', 'gorengan'];
+        $items = $eligible->whereIn('cat', match ($appetite) {
+            'full' => ['paket'],
+            'drink' => ['minuman'],
+            default => $sides,
+        });
+
+        if ($items->isEmpty() && $appetite === 'full') {
+            $items = $eligible->whereIn('cat', $sides);
+        }
+
+        return $items->sortBy([
+            fn ($a, $b) => ($b['taste'] === ($pref['taste'] ?? '')) <=> ($a['taste'] === ($pref['taste'] ?? '')),
+            ['price', 'asc'],
+        ])->take(4)->values();
     }
 
     /** Rekomendasi lauk & sayur + persentase kecocokan. */

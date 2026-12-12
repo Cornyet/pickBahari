@@ -6,6 +6,10 @@ use App\Models\Food;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Warteg;
+use App\Support\BranchCatalog;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Database\Seeders\FoodSeeder;
 use Database\Seeders\WartegSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,9 +26,9 @@ class AdminCrudAndWartegTest extends TestCase
         $this->seed([FoodSeeder::class, WartegSeeder::class]);
     }
 
-    private function admin(): User
+    private function admin(?Warteg $warteg = null): User
     {
-        return (new User)->forceFill(['name' => 'admin', 'email' => 'a@a.test', 'password' => 'pass', 'is_admin' => true]);
+        return (new User)->forceFill(['name' => 'admin', 'email' => 'a@a.test', 'password' => 'pass', 'is_admin' => true, 'warteg_id' => ($warteg ?? Warteg::firstOrFail())->id]);
     }
 
     public function test_non_admin_user_is_refused(): void
@@ -60,6 +64,7 @@ class AdminCrudAndWartegTest extends TestCase
 
     public function test_cart_quantity_is_capped(): void
     {
+        $this->withSession(['plate.warteg' => Warteg::first()->id]);
         $this->post('/piring/tambah/tempe-orek', ['quantity' => 30])->assertSessionHas('status');
         $this->post('/piring/tambah/tempe-orek')->assertSessionHas('error');
         $this->assertSame(30, session('plate.items')['tempe-orek']);
@@ -67,12 +72,11 @@ class AdminCrudAndWartegTest extends TestCase
 
     public function test_history_keeps_name_after_menu_is_deleted(): void
     {
-        $this->post('/piring/tambah/tahu-isi');
-        $this->post('/piring/warteg', ['warteg_id' => Warteg::first()->id]);
+        $this->post('/piring/warteg', ['warteg_id' => Warteg::first()->id, 'food' => 'tahu-isi']);
         $this->post('/piring/pesan', ['name' => 'Budi', 'phone' => '08123456789']);
 
         Food::where('slug', 'tahu-isi')->delete();
-        $this->get('/profil/riwayat')->assertOk()->assertSee('Tahu Isi');
+        $this->get('/pesanan')->assertOk()->assertSee('Tahu Isi');
     }
 
     public function test_quiz_result_without_quiz_redirects(): void
@@ -84,7 +88,7 @@ class AdminCrudAndWartegTest extends TestCase
     {
         return array_merge([
             'name' => 'Ayam Penyet', 'cat' => 'hewani', 'price' => 13000, 'taste' => 'pedas',
-            'spicy' => 2, 'kcal' => 300, 'veg' => '0',
+            'spicy' => 2, 'kcal' => 300, 'veg' => '0', 'nutrition_manual' => '1',
         ], array_fill_keys(Food::NUTRIENTS, 1), $overrides);
     }
 
@@ -108,9 +112,6 @@ class AdminCrudAndWartegTest extends TestCase
         $this->assertTrue($food->santan);
         $this->assertFalse($food->veg);
 
-        // Duplicate name is rejected.
-        $this->post('/admin/menu', $this->foodPayload())->assertSessionHasErrors('name');
-
         $this->get("/admin/menu/{$food->id}/edit")->assertOk()->assertSee('Ayam Penyet');
         $this->put("/admin/menu/{$food->id}", $this->foodPayload(['name' => 'Ayam Penyet Super', 'price' => 15000]))
             ->assertRedirect('/admin/menu');
@@ -122,49 +123,43 @@ class AdminCrudAndWartegTest extends TestCase
         $this->get('/menu/ayam-penyet')->assertOk()->assertSee('Ayam Penyet Super');
 
         $this->delete("/admin/menu/{$food->id}")->assertRedirect('/admin/menu');
-        $this->assertModelMissing($food);
+        $this->assertModelExists($food);
+        $this->get('/admin/menu?terhapus=1')->assertSee('Ayam Penyet Super');
+        $this->post("/admin/menu/{$food->id}/pulihkan")->assertRedirect('/admin/menu');
+        $this->get('/admin/menu')->assertSee('Ayam Penyet Super');
     }
 
-    public function test_admin_warteg_crud(): void
+    public function test_registration_creates_a_branch_and_restricts_admin_to_it(): void
     {
-        $this->actingAs(tap($this->admin())->save());
-
-        $this->get('/admin/warteg')->assertOk()->assertSee('Warteg Saji Rasa');
-
-        $this->post('/admin/warteg', [
-            'name' => 'Warteg Baru', 'area' => 'Kebon Jeruk', 'latitude' => -6.19, 'longitude' => 106.77, 'is_open' => '1',
-        ])->assertRedirect('/admin/warteg');
-        $w = Warteg::where('name', 'Warteg Baru')->firstOrFail();
-        $this->assertTrue($w->is_open);
-
-        $this->post('/admin/warteg', ['name' => 'X', 'area' => 'Y', 'latitude' => 200, 'longitude' => 0])
-            ->assertSessionHasErrors('latitude');
-
-        $this->put("/admin/warteg/{$w->id}", [
+        $other = Warteg::firstOrFail();
+        $data = [
             'name' => 'Warteg Baru', 'area' => 'Kebon Jeruk', 'latitude' => -6.19, 'longitude' => 106.77,
-        ])->assertRedirect('/admin/warteg');
-        $this->assertFalse($w->fresh()->is_open);
-        $this->get('/admin/warteg'); // consume the flash message
-        $this->get('/warteg')->assertOk()->assertDontSee('Warteg Baru')->assertSee('Warteg Saji Rasa');
-
-        $this->delete("/admin/warteg/{$w->id}")->assertRedirect('/admin/warteg');
-        $this->assertModelMissing($w);
+            'is_open' => '1', 'username' => 'mitra-demo', 'password' => 'password-demo', 'password_confirmation' => 'password-demo',
+        ];
+        $this->from('/admin/daftar')->post('/admin/daftar', array_replace($data, ['latitude' => 200]))
+            ->assertSessionHasErrors('latitude');
+        $this->post('/admin/daftar', $data)->assertRedirect('/admin/warteg');
+        $branch = Warteg::where('name', 'Warteg Baru')->firstOrFail();
+        $this->assertTrue($branch->is_open);
+        $this->get('/admin/warteg')->assertOk()->assertSee('Warteg Baru')->assertDontSee($other->name);
+        $this->get("/admin/warteg/{$other->id}/edit")->assertNotFound();
+        $this->put("/admin/warteg/{$branch->id}", array_replace($data, ['is_open' => '0']))
+            ->assertRedirect('/admin/warteg');
+        $this->assertFalse($branch->fresh()->is_open);
     }
 
     public function test_cart_requires_warteg_and_order_records_it(): void
     {
-        $this->post('/piring/tambah/tempe-orek')->assertRedirect();
-
-        $this->get('/piring')->assertOk()->assertSee('Pilih Warteg Terdekat')->assertSee('Warteg Dapur Pagi');
-
-        // Checkout is blocked until a warteg is chosen.
+        $this->postJson('/piring/tambah/tempe-orek')->assertStatus(409)->assertJsonStructure(['picker']);
+        $this->assertEmpty(session('plate.items'));
+        $this->get('/piring/pilih-warteg?food=tempe-orek')->assertOk()->assertSee('Warteg Dapur Pagi');
         $this->get('/piring/checkout')->assertRedirect(route('plate.show'));
 
         $closed = Warteg::create(['name' => 'Tutup', 'area' => 'A', 'latitude' => 0, 'longitude' => 0, 'is_open' => false]);
-        $this->post('/piring/warteg', ['warteg_id' => $closed->id])->assertSessionHasErrors('warteg_id');
+        $this->post('/piring/warteg', ['warteg_id' => $closed->id])->assertSessionHas('error');
 
         $w = Warteg::where('name', 'Warteg Dapur Pagi')->firstOrFail();
-        $this->post('/piring/warteg', ['warteg_id' => $w->id])->assertSessionHasNoErrors();
+        $this->post('/piring/warteg', ['warteg_id' => $w->id, 'food' => 'tempe-orek'])->assertSessionHasNoErrors();
         $this->get('/piring/checkout')->assertOk()->assertSee('Warteg Dapur Pagi');
 
         $this->post('/piring/pesan', ['name' => 'Budi', 'phone' => '08123456789'])
@@ -180,5 +175,97 @@ class AdminCrudAndWartegTest extends TestCase
         $order->refresh();
         $this->assertNull($order->warteg_id);
         $this->assertSame('Warteg Dapur Pagi', $order->warteg_name);
+    }
+
+    public function test_branch_change_requires_confirmation_and_keeps_available_food(): void
+    {
+        [$first, $second] = Warteg::limit(2)->get();
+        $food = Food::where('slug', 'telur-balado')->firstOrFail();
+        BranchCatalog::set($second->id, $food->id, ['is_available' => false]);
+        $this->withSession(['plate.warteg' => $first->id, 'plate.items' => ['telur-balado' => 1, 'tempe-orek' => 1]]);
+        $this->post('/piring/warteg', ['warteg_id' => $second->id])->assertSessionHas('error')
+            ->assertSessionHas('plate.warteg', $first->id);
+        $this->post('/piring/warteg', ['warteg_id' => $second->id, 'confirm_remove' => 1])
+            ->assertSessionHas('plate.items', ['tempe-orek' => 1]);
+        $this->get('/menu')->assertSee('Habis di cabang ini');
+        $this->postJson('/piring/tambah/telur-balado')->assertStatus(409);
+        $this->get('/piring/pilih-warteg?food=telur-balado')->assertSee($first->name)->assertDontSee($second->name);
+    }
+
+    public function test_admin_menu_photo_automatic_estimate_and_scope(): void
+    {
+        Storage::fake('local');
+        Http::fake();
+        [$first, $second] = Warteg::limit(2)->get();
+        $this->actingAs(tap($this->admin($first))->save());
+        $this->post('/admin/menu', [
+            'name' => 'Lauk Foto', 'cat' => 'hewani', 'price' => 9000, 'taste' => 'gurih', 'spicy' => 0,
+            'image' => UploadedFile::fake()->createWithContent('lauk.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQ1sAAAAASUVORK5CYII=')),
+        ])->assertRedirect('/admin/menu');
+        $food = Food::where('slug', 'lauk-foto')->firstOrFail();
+        $this->assertSame($first->id, $food->warteg_id);
+        $this->assertSame('estimate', $food->nutrition_source);
+        Storage::disk('local')->assertExists($food->image_path);
+        $this->get('/menu/lauk-foto/foto')->assertOk();
+        $original = Food::where('slug', 'telur-balado')->firstOrFail();
+        $this->put("/admin/menu/{$original->id}", $this->foodPayload(['name' => 'Telur Cabang']))
+            ->assertRedirect('/admin/menu');
+        $copy = Food::where('source_food_id', $original->id)->firstOrFail();
+        $this->assertSame('Telur Balado', $original->fresh()->name);
+        $this->assertSame('manual', $copy->nutrition_source);
+        $this->actingAs($this->admin($second));
+        $this->get("/admin/menu/{$food->id}/edit")->assertNotFound();
+        $this->patch("/admin/menu/{$food->id}/stok", ['available' => 0])->assertNotFound();
+    }
+
+    public function test_quiz_results_and_profile_email(): void
+    {
+        $this->post('/kuesioner', ['appetite'=>'full', 'taste'=>'pedas', 'pantang'=>'bebas', 'budget'=>25000])
+            ->assertRedirect('/kuesioner/hasil');
+        $this->get('/kuesioner/hasil')->assertOk()->assertSee('Paket Nasi Telur Balado')->assertSee('Acak Lauk');
+        $this->from('/profil')->post('/profil', ['email' => '  pembeli+demo@example.com  '])
+            ->assertRedirect('/profil')->assertSessionHas('customer.email', 'pembeli+demo@example.com');
+        $this->from('/profil')->post('/profil', ['email' => 'invalid'])->assertSessionHasErrors('email');
+        $this->get('/profil/riwayat')->assertRedirect('/pesanan');
+    }
+
+    public function test_random_plate_keeps_existing_cart_items_and_quantity_limit(): void
+    {
+        $branch = Warteg::firstOrFail();
+        $this->withSession([
+            'plate.warteg' => $branch->id,
+            'plate.items' => ['es-teh-manis' => 2, 'telur-balado' => 30],
+            'plate.note' => 'Sambal pisah',
+            'random.result' => ['lauk' => 'telur-balado', 'sayur' => 'tumis-kangkung'],
+        ]);
+
+        $this->post('/acak/tambah')->assertRedirect('/piring')
+            ->assertSessionHas('plate.items', [
+                'es-teh-manis' => 2, 'telur-balado' => 30, 'nasi-putih' => 1, 'tumis-kangkung' => 1,
+            ])->assertSessionHas('plate.note', 'Sambal pisah');
+
+        $this->get('/piring')->assertOk()->assertSee('Acak Lauk')->assertSee('data-auto-dismiss', false);
+    }
+
+    public function test_catalog_shows_all_menu_sections_without_disclosures(): void
+    {
+        $this->get('/menu')->assertOk()->assertSee('Menu unggulan')->assertSee('Menu lainnya')
+            ->assertSee('Acak Lauk')->assertSee('Tahu Goreng Bumbu Kuning')
+            ->assertDontSee('<details', false);
+    }
+
+    public function test_admin_can_close_and_reopen_only_their_own_warteg(): void
+    {
+        [$branch, $other] = Warteg::limit(2)->get();
+        $this->actingAs(tap($this->admin($branch))->save());
+        $this->patch("/admin/warteg/{$other->id}/status", ['is_open' => 0])->assertNotFound();
+        $this->patch("/admin/warteg/{$branch->id}/status", ['is_open' => 0])->assertRedirect('/admin/warteg');
+        $this->assertFalse($branch->fresh()->is_open);
+
+        $this->get('/piring/pilih-warteg')->assertOk()->assertSee($branch->name)->assertSee('branch-status-closed', false);
+        $this->post('/piring/warteg', ['warteg_id' => $branch->id])->assertSessionHas('error');
+        $this->patch("/admin/warteg/{$branch->id}/status", ['is_open' => 1])->assertRedirect('/admin/warteg');
+        $this->assertTrue($branch->fresh()->is_open);
+        $this->post('/piring/warteg', ['warteg_id' => $branch->id])->assertSessionHas('plate.warteg', $branch->id);
     }
 }

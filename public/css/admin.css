@@ -139,3 +139,71 @@ a { color: inherit; text-underline-offset: .2em; }
     .adm-grid { grid-template-columns: 1fr; }
 }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Panel Mitra */
+:root {
+    --paper:#f8f5eb; --surface:#fffdf7; --ink:#172b21; --muted:#52635a; --line:#d9d5c8;
+    --accent:#0d5037; --wash:#e5eee3; --wood-deep:#a03c12; --focus:#0d5037;
+    --display:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+body { background:var(--paper); }
+h1 { color:var(--accent); font-weight:800; letter-spacing:-.04em; }
+.adm-wrap { width:min(calc(100% - 2rem), 72rem); }
+.adm-bar { background:var(--accent); color:var(--surface); border-bottom:3px solid #d7792e; }
+.adm-brand { display:flex; align-items:center; gap:.65rem; color:white; font-weight:800; font-size:1.2rem; }
+.adm-brand img { border-radius:.35rem; object-fit:cover; }
+.adm-brand .adm-brand-name { color:white; }
+.adm-brand small { display:block; color:#d3e8d8; font-size:.72rem; letter-spacing:0; margin-top:.2rem; }
+.adm-nav a[aria-current],.adm-btn-ghost:hover { background:var(--wash); color:var(--accent); }
+.adm-btn { border:1px solid var(--accent); border-radius:.55rem; text-decoration:none; background:var(--accent); color:#fff; }
+.adm-btn:hover { background:#093e2b; color:#fff; }
+.adm-btn-ghost { border-color:#b4d2bb; background:transparent; color:white; }
+.adm-btn-outline { background:var(--wash); color:var(--accent); border-color:transparent; }
+.adm-btn-danger { color:var(--wood-deep); background:transparent; border-color:transparent; }
+.adm-btn-danger:hover { background:var(--wood-deep); }
+.adm-order,.adm-form,.adm-table-wrap { border-radius:.9rem; }
+.adm-table thead { background:var(--wash); }
+.adm-count { background:var(--wash); color:var(--accent); }
+.adm-tabs a[aria-current] { background:var(--accent); border-color:var(--accent); }
+.adm-form-actions { flex-wrap:wrap; }
+.adm-notice { display:flex; align-items:center; gap:1rem; justify-content:space-between; }
+.adm-food-info,.adm-upload { display:flex; align-items:center; gap:.85rem; }
+.adm-upload { flex-wrap:wrap; padding:1rem; background:var(--paper); border-radius:.65rem; }
+.adm-food-photo,.adm-image-preview {
+    display:grid; place-items:center; flex:0 0 4.4rem; width:4.4rem; height:3.45rem;
+    border-radius:.55rem; background:var(--wash); overflow:hidden; font-size:.63rem; text-align:center;
+}
+.adm-food-photo img,.adm-image-preview { width:100%; height:100%; object-fit:cover; }
+.adm-image-preview { width:7rem; height:5rem; }
+.adm-stock { min-height:36px; min-width:5.3rem; border:1px solid transparent; border-radius:2rem; padding:.25rem .6rem; background:#fae5d9; color:#84390e; font:700 .84rem var(--body); cursor:pointer; }
+.adm-stock-on { background:var(--wash); color:var(--accent); }
+.adm-stock:hover { border-color:currentColor; }
+.adm-nutrition { padding:.6rem 0 0; }
+.nutrition-fields { display:none; }
+.adm-nutrition:has(#nutrition-manual:checked) .nutrition-fields { display:block; }
+.adm-register-link { margin-top:1.1rem; }
+.adm-register-link a { color:var(--accent); font-weight:750; }
+[hidden] { display:none!important; }
+@media(max-width:42rem) {
+    .adm-table-wrap:has(.adm-food-table) { overflow:visible; border:0; background:transparent; }
+    .adm-food-table,.adm-food-table tbody { display:block; }
+    .adm-food-table thead { display:none; }
+    .adm-food-table tr {
+        display:grid; grid-template-columns:1fr auto; align-items:center; gap:.65rem;
+        margin-bottom:.75rem; padding:.8rem; background:var(--surface); border:1px solid var(--line); border-radius:.8rem;
+    }
+    .adm-food-table td { display:block; padding:0; border:0; min-width:0; }
+    .adm-food-table td:first-child { grid-column:1 / -1; }
+    .adm-food-actions { grid-column:1 / -1; }
+    .adm-food-actions .adm-row-actions { justify-content:flex-start; }
+    .adm-food-actions .adm-btn { min-height:44px; }
+    .adm-filter input { flex:1 1 100%; }
+    .adm-upload input[type=file] { max-width:100%; }
+}
+
+.branch-status {
+    display:inline-flex; align-items:center; font-size:.77rem; font-weight:750;
+    line-height:1.2; padding:.3rem .55rem; border-radius:99px; background:#e5eee3; color:#0d5037;
+}
+.branch-status-closed { background:#f5e7dc; color:#803e1a; }
+.adm-table .adm-row-actions { flex-wrap:wrap; }

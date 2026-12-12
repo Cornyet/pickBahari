@@ -4,12 +4,17 @@
 @section('content')
 @php
     $filters = array_filter(compact('cari', 'harga', 'pedas', 'rasa', 'pantang'), fn ($value) => $value !== '' && $value !== null);
-    $featured = ! $filters && ! $kategori;
+    $featured = !$filters && !$kategori ? $items->where('featured', true)->take(4) : collect();
+    $remaining = $items->reject(fn ($item) => $featured->contains('id', $item['id']));
 @endphp
 <div class="wrap block">
     <p class="crumb">Beranda / Menu</p>
-    <h1>Pilih Laukmu</h1>
+    <div class="section-top">
+        <h1>Pilih Laukmu</h1>
+        <a class="action action-outline" href="{{ route('random.show') }}">Acak Lauk</a>
+    </div>
     <p class="muted intro">Pilih paket nasi, tambah lauk, dan lengkapi dengan minuman.</p>
+    @include('partials.branch-context')
     <div class="catalog-bar">
         <nav class="tabs" aria-label="Kategori menu">
             @foreach (['' => 'Semua', 'paket' => 'Paket Nasi', 'lauk' => 'Lauk', 'minuman' => 'Minuman'] as $key => $label)
@@ -23,23 +28,7 @@
             <button class="visually-hidden">Cari</button>
         </form>
     </div>
-    @if($items->isEmpty())
-        <p class="panel padded">Belum ada menu yang cocok.</p>
-    @else
-        <div class="dish-grid">
-            @foreach($featured ? $items->take(4) : $items as $item)
-                @include('partials.menu-card', ['item'=>$item])
-            @endforeach
-        </div>
-    @endif
-    @if($featured && $items->count() > 4)
-        <details class="catalog-more"><summary>Lihat menu lainnya</summary><div class="dish-grid mt-3">
-            @foreach($items->skip(4) as $item) @include('partials.menu-card', ['item'=>$item]) @endforeach
-        </div></details>
-    @endif
-    <details class="catalog-more" @if(count($filters) > ($cari === '' ? 0 : 1)) open @endif>
-        <summary>Filter lanjutan</summary>
-        <form method="GET" class="filter-bar mt-3">
+    <form method="GET" class="filter-bar menu-filters mt-3" aria-label="Filter menu">
             @foreach(['cari'=>$cari,'kategori'=>$kategori] as $key=>$value)
                 @if($value)<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif
             @endforeach
@@ -57,7 +46,31 @@
             </select></div>
             <button class="action">Terapkan</button>
             @if($filters)<a class="text-link" href="{{ route('menu.index', ['kategori'=>$kategori]) }}">Reset filter</a>@endif
-        </form>
-    </details>
+    </form>
+    @if ($items->isEmpty())
+        <p class="panel padded">Belum ada menu yang cocok.</p>
+    @else
+        @if ($featured->isNotEmpty())
+            <section class="mt-4" aria-labelledby="featured-menu">
+                <h2 id="featured-menu" class="mb-3">Menu unggulan</h2>
+                <div class="dish-grid">
+                    @foreach ($featured as $item)
+                        @include('partials.menu-card', ['item' => $item])
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        @if ($remaining->isNotEmpty())
+            <section class="mt-4" aria-labelledby="catalog-menu">
+                <h2 id="catalog-menu" class="mb-3">{{ $featured->isNotEmpty() ? 'Menu lainnya' : ($filters || $kategori ? 'Hasil pencarian menu' : 'Semua menu') }}</h2>
+                <div class="dish-grid">
+                    @foreach ($remaining as $item)
+                        @include('partials.menu-card', ['item' => $item])
+                    @endforeach
+                </div>
+            </section>
+        @endif
+    @endif
 </div>
 @endsection

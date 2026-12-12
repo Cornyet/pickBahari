@@ -15,6 +15,15 @@ class MenuController extends Controller
         return view('food', ['item' => $item]);
     }
 
+    public function photo(string $slug)
+    {
+        $item = Menu::find($slug);
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        abort_unless(!empty($item['image_path']) && $disk->exists($item['image_path']), 404);
+
+        return $disk->response($item['image_path'], null, ['X-Content-Type-Options' => 'nosniff']);
+    }
+
     public function index(Request $request)
     {
         $kategori = $request->query('kategori');

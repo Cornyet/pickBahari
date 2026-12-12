@@ -7,8 +7,9 @@
     <title>@yield('title', 'Menu warteg') · PickBahari</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/warteg.css') }}?v=pickbahari-warteg">
-    <script src="{{ asset('js/pickbahari.js') }}?v=pickbahari-warteg" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/warteg.css') }}?v=status-cabang">
+    <script src="{{ asset('js/notifications.js') }}?v=1" defer></script>
+    <script src="{{ asset('js/pickbahari.js') }}?v=status-cabang" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Ke isi halaman</a>
@@ -17,7 +18,7 @@
 <main id="main">
     @if (session('status') || session('error'))
         <div class="wrap">
-            <div class="notice @if(session('error')) notice-error @endif" role="{{ session('error') ? 'alert' : 'status' }}">
+            <div class="notice @if(session('error')) notice-error @endif" role="{{ session('error') ? 'alert' : 'status' }}" data-auto-dismiss>
                 {{ session('error') ?? session('status') }}
             </div>
         </div>
@@ -29,6 +30,10 @@
     <strong>PickBahari</strong>
     <a href="{{ asset('images/menu/CREDITS.md') }}">Kredit foto</a>
 </footer>
+<dialog class="branch-dialog" data-branch-dialog aria-labelledby="branch-choice-title">
+    <button class="branch-close" type="button" data-branch-close aria-label="Tutup pilihan warteg">×</button>
+    <div data-branch-content></div>
+</dialog>
 <p class="toast-label" data-toast role="status" aria-atomic="true"></p>
 </body>
 </html>

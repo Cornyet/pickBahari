@@ -70,10 +70,10 @@
             @endif
         </dl>
         @if ($hasResult)
-            <p class="muted">Kunci lauk yang kamu suka sebelum mengacak ulang. Memakai hasil ini akan mengganti isi piring saat ini.</p>
+            <p class="muted">Kunci lauk yang kamu suka sebelum mengacak ulang. Tambahkan hasilnya ke keranjang bersama menu yang sudah kamu pilih.</p>
             <form method="POST" action="{{ route('random.add') }}">
                 @csrf
-                <button class="action w-100">Pakai piring ini</button>
+                <button class="action w-100">Tambah hasil acakan ke keranjang</button>
             </form>
         @endif
         <button class="action {{ $hasResult ? 'action-outline mt-2' : '' }} w-100" form="spin-form">{{ $hasResult ? 'Acak ulang' : 'Acak sekarang' }}</button>

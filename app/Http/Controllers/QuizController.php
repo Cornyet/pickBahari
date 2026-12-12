@@ -31,18 +31,13 @@ class QuizController extends Controller
 
     public function result()
     {
-        $pref = session('pref');
-        if (! $pref) {
+        if (!session()->has('quiz.appetite')) {
             return redirect()->route('quiz.show');
         }
-        $appetite = session('quiz.appetite');
-        $item = match ($appetite) {
-            'drink' => \App\Support\Menu::eligible($pref)->where('cat', 'minuman')->filter(fn ($food) => $food['price'] <= $pref['budget'])->sortBy('price')->first(),
-            'full' => \App\Support\Menu::eligible($pref)->where('cat', 'paket')->filter(fn ($food) => $food['price'] <= $pref['budget'])->first(),
-            default => null,
-        };
 
-        return view('quiz-result', ['item' => $item ?? \App\Support\Menu::recommend($pref, 1)->first()]);
+        return view('quiz-result', [
+            'items' => \App\Support\Menu::quizChoices(session('pref', []), session('quiz.appetite')),
+        ]);
     }
 
     public function skip()

@@ -15,7 +15,7 @@
             <fieldset data-step>
                 <legend>Seberapa lapar kamu?</legend>
                 @foreach(['full'=>['Lapar banget','Aku mau makan lengkap dengan nasi.'],'side'=>['Lapar sedikit','Aku mau tambah lauk saja.'],'drink'=>['Haus saja','Aku cari minuman segar.']] as $value=>[$label,$description])
-                    <label class="quiz-choice"><span><strong>{{ $label }}</strong><small>{{ $description }}</small></span><input required type="radio" name="appetite" value="{{ $value }}" @checked(old('appetite', 'full') === $value)></label>
+                    <label class="quiz-choice"><span><strong>{{ $label }}</strong><small>{{ $description }}</small></span><input required type="radio" name="appetite" value="{{ $value }}" @checked(old('appetite', session('quiz.appetite', 'full')) === $value)></label>
                 @endforeach
             </fieldset>
             <fieldset data-step>
@@ -37,7 +37,7 @@
             </fieldset>
             <div class="actions justify-content-end mt-4">
                 <button type="button" class="action action-outline" data-quiz-back hidden>Kembali</button>
-                <button class="action detail-add" data-quiz-next>Lihat rekomendasi</button>
+                <button class="action detail-add" data-quiz-next>Lihat pilihan menu</button>
             </div>
         </form>
         <aside>

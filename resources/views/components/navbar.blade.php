@@ -12,7 +12,7 @@
                 ['menu.index', 'menu.*', 'Menu'],
                 ['quiz.show', 'quiz.*', 'Kuis Lauk'],
                 ['plate.show', 'plate.*', 'Keranjang'],
-                ['profile.show', 'profile.*', 'Profil'],
+                ['profile.history', 'profile.history', 'Pesanan'],
             ] as [$route, $pattern, $label])
                 <a href="{{ route($route) }}" @if(request()->routeIs($pattern)) aria-current="page" @endif>
                     {{ $label }}
@@ -22,5 +22,9 @@
                 </a>
             @endforeach
         </nav>
+        <a class="profile-link" href="{{ route('profile.show') }}" aria-label="Profil" title="Profil"
+            @if(request()->routeIs('profile.show')) aria-current="page" @endif>
+            <span aria-hidden="true" class="profile-icon"></span><span class="profile-link-label">Profil</span>
+        </a>
     </div>
 </header>

@@ -2,6 +2,11 @@
 
 return [
 
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'model' => env('OPENAI_NUTRITION_MODEL', 'gpt-4o-mini'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

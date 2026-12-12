@@ -10,7 +10,7 @@ class AdminController extends Controller
 {
     public function loginForm()
     {
-        return Auth::user()?->is_admin ? redirect()->route('admin.orders') : view('admin.login');
+        return Auth::user()?->is_admin && Auth::user()->warteg_id ? redirect()->route('admin.orders') : view('admin.login');
     }
 
     public function login(Request $request)
@@ -23,7 +23,12 @@ class AdminController extends Controller
             'password.required' => 'Isi password.',
         ]);
 
-        if (! Auth::attempt(['name' => $credentials['username'], 'password' => $credentials['password'], 'is_admin' => true])) {
+        if (! Auth::attempt([
+            'name' => $credentials['username'],
+            'password' => $credentials['password'],
+            'is_admin' => true,
+            fn ($query) => $query->whereNotNull('warteg_id'),
+        ])) {
             return back()
                 ->withErrors(['username' => 'Username atau password salah.'])
                 ->onlyInput('username');
@@ -50,9 +55,10 @@ class AdminController extends Controller
             $filter = 'aktif';
         }
 
-        $counts = Order::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $branchOrders = Order::query()->where('warteg_id', $request->user()->warteg_id);
+        $counts = (clone $branchOrders)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
-        $query = Order::query();
+        $query = $branchOrders;
         if ($filter === 'aktif') {
             // Antrean: yang paling lama menunggu ada di atas.
             $query->where('status', '!=', 'selesai')->orderBy('created_at')->orderBy('id');
@@ -76,10 +82,12 @@ class AdminController extends Controller
 
     public function advance(Request $request, Order $order)
     {
+        abort_unless((int) $order->warteg_id === (int) $request->user()->warteg_id, 404);
         $next = $order->nextStatus();
         abort_unless($next, 422, 'Pesanan ini sudah selesai.');
 
-        $order->update(['status' => $next]);
+        Order::whereKey($order->id)->where('status', $order->status)->update(['status' => $next]);
+        $order->refresh();
 
         return back()->with('status', "{$order->number}: {$order->statusLabel()}.");
     }

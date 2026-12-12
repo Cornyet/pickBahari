@@ -14,5 +14,6 @@ class DatabaseSeeder extends Seeder
         $this->call(FoodSeeder::class);
         $this->call(WartegSeeder::class);
         $this->call(AdminSeeder::class);
+        $this->call(PartnerAdminSeeder::class);
     }
 }

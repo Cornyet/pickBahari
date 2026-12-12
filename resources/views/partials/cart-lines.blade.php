@@ -5,6 +5,7 @@
         @include('partials.thumb', ['item' => $dish, 'class' => 'thumbnail'])
         <div class="line-name">
             <a href="{{ route('menu.show', $id) }}">{{ $dish['name'] }}</a>
+            @unless(Menu::isAvailable($dish))<p class="stock-label">Habis di cabang ini</p>@endunless
             @unless($compact)
                 <strong class="price">{{ Menu::rp($dish['price']) }}</strong>
                 <form method="POST" action="{{ route('plate.remove', $id) }}">

@@ -1,16 +1,15 @@
 @extends('layouts.admin')
-@section('title', 'Kelola warteg')
+@section('title', 'Cabang saya')
 @section('content')
 <div class="adm-head adm-head-row">
     <div>
-        <h1>Kelola warteg</h1>
-        <p class="adm-muted">Warteg yang buka muncul di direktori dan di pilihan "warteg terdekat" pada keranjang pembeli.</p>
+        <h1>Cabang saya</h1>
+        <p class="adm-muted">Atur kapan cabangmu bisa menerima pesanan baru.</p>
     </div>
-    <a class="adm-btn" href="{{ route('admin.wartegs.create') }}">+ Tambah warteg</a>
 </div>
 
 @if ($wartegs->isEmpty())
-    <p class="adm-empty">Belum ada warteg. Tambahkan satu supaya pembeli bisa memilih tempat pesanan.</p>
+    <p class="adm-empty">Akun belum terhubung ke cabang.</p>
 @else
     <div class="adm-table-wrap">
         <table class="adm-table">
@@ -29,15 +28,17 @@
                         @if ($warteg->address)<small>{{ $warteg->address }}</small>@endif
                     </td>
                     <td class="num"><a href="{{ $warteg->mapUrl() }}" target="_blank" rel="noopener">{{ $warteg->latitude }}, {{ $warteg->longitude }}</a></td>
-                    <td><span class="adm-tag @unless($warteg->is_open) adm-tag-off @endunless">{{ $warteg->is_open ? 'Buka' : 'Tutup' }}</span></td>
+                    <td><x-branch-status :open="$warteg->is_open" /></td>
                     <td>
                         <div class="adm-row-actions">
-                            <a class="adm-btn adm-btn-small adm-btn-outline" href="{{ route('admin.wartegs.edit', $warteg) }}">Ubah</a>
-                            <form method="POST" action="{{ route('admin.wartegs.destroy', $warteg) }}"
-                                onsubmit="return confirm('Hapus {{ addslashes($warteg->name) }}? Pesanan lama tetap menyimpan namanya.')">
-                                @csrf @method('DELETE')
-                                <button class="adm-btn adm-btn-small adm-btn-danger">Hapus</button>
+                            <form method="POST" action="{{ route('admin.wartegs.status', $warteg) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="is_open" value="{{ $warteg->is_open ? 0 : 1 }}">
+                                <button class="adm-btn adm-btn-small {{ $warteg->is_open ? 'adm-btn-outline' : '' }}">
+                                    {{ $warteg->is_open ? 'Tutup cabang' : 'Buka cabang' }}
+                                </button>
                             </form>
+                            <a class="adm-btn adm-btn-small adm-btn-outline" href="{{ route('admin.wartegs.edit', $warteg) }}">Ubah</a>
                         </div>
                     </td>
                 </tr>

@@ -18,5 +18,6 @@
 
         <button class="adm-btn">Masuk</button>
     </form>
+    <p class="adm-register-link">Baru bergabung? <a href="{{ route('admin.register') }}">Daftarkan warteg</a></p>
 </section>
 @endsection
