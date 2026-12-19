@@ -6,50 +6,17 @@ Catatan: pembayaran di aplikasi ini masih simulasi (bayar tunai saat pesanan dit
 
 ## Daftar Isi
 
-1. [Menjalankan aplikasi](#1-menjalankan-aplikasi)
-2. [Untuk pembeli](#2-untuk-pembeli)
-3. [Untuk admin warteg](#3-untuk-admin-warteg)
-4. [Pertanyaan umum](#4-pertanyaan-umum)
+1. [Untuk pembeli](#1-untuk-pembeli)
+2. [Untuk admin warteg](#2-untuk-admin-warteg)
+3. [Pertanyaan umum](#3-pertanyaan-umum)
 
 ---
 
-## 1. Menjalankan aplikasi
-
-Bagian ini hanya perlu dilakukan sekali di komputer yang akan menjalankan aplikasi (Windows + XAMPP).
-
-1. Nyalakan **MySQL** di XAMPP.
-2. Buat database `pickbahari`. Caranya: buka phpMyAdmin, masuk ke tab **SQL**, lalu jalankan isi file `database/create_database.sql`.
-3. Buka terminal di folder proyek, lalu jalankan:
-
-   ```powershell
-   composer install
-   npm install
-   copy .env.example .env
-   php artisan key:generate
-   php artisan migrate --seed
-   ```
-
-   Pengaturan bawaan memakai MySQL di `127.0.0.1:3306`, user `root`, password kosong. Kalau XAMPP kamu berbeda, ubah bagian `DB_` di file `.env`.
-
-4. Jalankan dua perintah ini di dua terminal terpisah:
-
-   ```powershell
-   npm run dev
-   ```
-
-   ```powershell
-   php artisan serve
-   ```
-
-5. Buka **http://127.0.0.1:8000** di browser.
-
----
-
-## 2. Untuk pembeli
+## 1. Untuk pembeli
 
 Menu di bagian atas halaman: **Beranda**, **Menu**, **Kuis Lauk**, **Keranjang**, dan **Profil**. Angka kecil di samping **Keranjang** menunjukkan jumlah porsi di keranjang.
 
-### 2.1 Kuis Lauk (rekomendasi menu)
+### 1.1 Kuis Lauk (rekomendasi menu)
 
 Buka **Kuis Lauk** untuk mendapat rekomendasi. Ada tiga pertanyaan:
 
@@ -70,7 +37,7 @@ Tekan **Lihat rekomendasi** untuk melihat hasilnya. Jawaban kuis juga dipakai ol
 
 Kalau tidak mau mengisi kuis, aplikasi memakai pilihan bawaan: rasa gurih, tanpa pantangan, budget Rp25.000.
 
-### 2.2 Acak Piring ("terserah deh")
+### 1.2 Acak Piring ("terserah deh")
 
 Fitur ini membuat satu piring acak berisi **nasi putih + lauk utama + sayur + sambal** yang muat di anggaranmu. Buka dari tombol **Acak lauk** atau alamat `/acak`.
 
@@ -81,7 +48,7 @@ Fitur ini membuat satu piring acak berisi **nasi putih + lauk utama + sayur + sa
 - Tekan **Pakai piring ini** untuk memasukkan hasilnya ke keranjang.
   **Perhatian:** isi keranjang yang lama akan diganti dengan piring ini.
 
-### 2.3 Melihat menu
+### 1.3 Melihat menu
 
 Buka **Menu** untuk melihat semua hidangan. Kamu bisa menyaring daftar menu berdasarkan:
 
@@ -96,7 +63,7 @@ Menu unggulan selalu tampil paling atas. Klik salah satu menu untuk melihat deta
 
 Untuk memesan, tekan tombol **+** pada kartu menu (menambah 1 porsi), atau buka halaman detail, atur **Jumlah**, lalu tekan **Tambah ke Keranjang**. Satu menu maksimal 30 porsi per pesanan.
 
-### 2.4 Keranjang dan memilih warteg
+### 1.4 Keranjang dan memilih warteg
 
 Buka **Keranjang** untuk mengecek pesananmu.
 
@@ -109,7 +76,7 @@ Kamu **wajib memilih warteg** sebelum bisa checkout. Hanya warteg yang sedang bu
 
 Kalau sudah yakin, tekan **Lanjut ke Checkout**.
 
-### 2.5 Checkout
+### 1.5 Checkout
 
 Isi data berikut:
 
@@ -125,7 +92,7 @@ Pembayaran: **bayar tunai saat pesanan diterima**. Cek ringkasan dan total, lalu
 
 Setelah itu kamu akan melihat halaman konfirmasi dengan **nomor pesanan** (contoh: `WP-AB12CD`). Simpan nomor ini. Keranjang akan dikosongkan otomatis.
 
-### 2.6 Profil, favorit, dan riwayat pesanan
+### 1.6 Profil, favorit, dan riwayat pesanan
 
 Buka **Profil** untuk:
 
@@ -146,11 +113,11 @@ Tekan **Pesan lagi** pada salah satu riwayat untuk memasukkan isi pesanan lama k
 
 ---
 
-## 3. Untuk admin warteg
+## 2. Untuk admin warteg
 
-### 3.1 Masuk sebagai admin
+### 2.1 Masuk sebagai admin
 
-Buka **http://127.0.0.1:8000/admin/login**.
+Buka halaman `/admin/login` (contoh: `http://127.0.0.1:8000/admin/login`).
 
 Akun demo:
 
@@ -159,7 +126,7 @@ Akun demo:
 
 Ganti password ini kalau aplikasi dipakai di luar keperluan tugas. Setelah 10 kali gagal login dalam satu menit, coba lagi beberapa saat kemudian.
 
-### 3.2 Mengelola pesanan masuk
+### 2.2 Mengelola pesanan masuk
 
 Halaman pertama setelah login adalah daftar pesanan. Gunakan tab di atas untuk menyaring:
 
@@ -176,7 +143,7 @@ Untuk memajukan status, tekan tombol pada pesanan:
 
 Status hanya bisa maju satu langkah dan tidak bisa dimundurkan, jadi pastikan sebelum menekan tombol. Pembeli bisa melihat status terbaru di halaman Riwayat mereka.
 
-### 3.3 Mengelola menu (`/admin/menu`)
+### 2.3 Mengelola menu (`/admin/menu`)
 
 Di halaman ini admin bisa **menambah**, **mengubah**, dan **menghapus** menu. Isian yang ada:
 
@@ -197,9 +164,8 @@ Hal yang perlu diperhatikan:
 
 - Menu yang sudah dihapus tidak bisa dikembalikan dari aplikasi.
 - Harga **Nasi putih** dipakai oleh fitur Acak Piring, jadi jangan dihapus.
-- Foto menu diambil dari `public/images/menu/{slug}.jpg`. Kalau menambah menu baru dan ingin ada fotonya, simpan foto dengan nama yang sesuai slug menu tersebut.
 
-### 3.4 Mengelola warteg mitra (`/admin/warteg`)
+### 2.4 Mengelola warteg mitra (`/admin/warteg`)
 
 Di halaman ini admin bisa menambah, mengubah, dan menghapus warteg. Isian yang ada:
 
@@ -214,13 +180,13 @@ Di halaman ini admin bisa menambah, mengubah, dan menghapus warteg. Isian yang a
 
 Warteg yang tidak dicentang **Buka** tidak muncul di pilihan pembeli. Cara ini lebih aman daripada menghapus warteg kalau warteg hanya tutup sementara.
 
-### 3.5 Keluar
+### 2.5 Keluar
 
 Tekan **Keluar** di halaman admin.
 
 ---
 
-## 4. Pertanyaan umum
+## 3. Pertanyaan umum
 
 **Keranjang, favorit, atau riwayat saya hilang.**
 Data pembeli disimpan per sesi browser, bukan per akun. Kalau kamu ganti browser, memakai mode penyamaran, atau menghapus cookie, data tersebut tidak akan terbawa.
@@ -233,6 +199,3 @@ Browser perlu izin lokasi. Izinkan akses lokasi lalu coba lagi.
 
 **Hasil Acak Piring melebihi anggaran.**
 Kalau tidak ada kombinasi yang muat, aplikasi memilih menu termurah. Coba naikkan anggaran atau lepas kunci pada lauk yang mahal.
-
-**Menu demo terhapus dan ingin dikembalikan.**
-Jalankan `php artisan db:seed --class=FoodSeeder`. Untuk warteg contoh, jalankan `php artisan db:seed --class=WartegSeeder`. Data yang sudah ada tidak akan ditimpa.
